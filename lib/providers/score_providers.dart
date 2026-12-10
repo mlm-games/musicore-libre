@@ -32,11 +32,24 @@ class AppStateNotifier extends StateNotifier<AppState> {
     state = state.copyWith(isLoading: true, clearError: true);
 
     try {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: ['xml', 'musicxml', 'mxl'],
-        withData: true,
-      );
+      // Open at Downloads: on some degoogled ROMs the Documents root is a
+      // stub that shows wrong/empty contents in the SAF picker, while
+      // Downloads lists normally. Retry without the hint if it errors.
+      FilePickerResult? result;
+      try {
+        result = await FilePicker.platform.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: ['xml', 'musicxml', 'mxl'],
+          withData: true,
+          initialDirectory: '/storage/emulated/0/Download',
+        );
+      } catch (_) {
+        result = await FilePicker.platform.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: ['xml', 'musicxml', 'mxl'],
+          withData: true,
+        );
+      }
 
       if (result == null || result.files.isEmpty) {
         state = state.copyWith(isLoading: false);
